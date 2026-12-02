@@ -96,7 +96,7 @@ npm run build
 - Browser audio starts only after a user tap.
 - Geolocation is requested only after you tap **Start score** in Live mode, not when the studio first opens. It requires HTTPS outside localhost. Speed comes from `coords.speed` when available, or distance over time as a fallback.
 - iOS Safari requires a user gesture before requesting `DeviceMotionEvent` permission.
-- Ambient Light Sensor support is limited, mostly to some Chromium environments. When it is missing, RoadOST estimates light from time and cloud cover while labeling the light source as missing.
+- Ambient Light Sensor support is limited, mostly to some Chromium environments. When it is missing, RoadOST estimates light from time and cloud cover and labels the light chip as Est.
 - Open-Meteo provides temperature, weather code, precipitation, cloud cover, day state, wind, and optional visibility without an API key. Weather failures are soft.
 - If live geolocation remains unavailable, the studio switches to Simulator mode and says so.
 - Sensor availability differs by phone, browser, permissions, and mounting position. The HUD labels every signal as live, simulated, or missing.
