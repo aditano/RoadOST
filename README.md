@@ -89,7 +89,10 @@ Verify a change with:
 ```bash
 npm test
 npm run build
+npm run test:e2e
 ```
+
+`npm run test:e2e` builds the site, serves preview, and runs a Playwright smoke (landing → demo Start → Stop → recap). First time on a machine, install the browser with `npx playwright install chromium`.
 
 ## Sensor notes
 

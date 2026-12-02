@@ -9,12 +9,14 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "tone": "^15.2.11"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "typescript": "^5.9.2",
     "vite": "^6.4.5",
     "vitest": "^5.1.2"
