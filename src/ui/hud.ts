@@ -1,5 +1,6 @@
 import { getPaletteShape } from "../audio/palettes";
 import type { FeatureFrame, MixState, SourceState } from "../sensors/types";
+import { energySourceLabel, lightSourceLabel, sourceLabel } from "./hudLabels";
 
 const CHIP_KEYS = [
   "speed",
@@ -31,21 +32,6 @@ const CHIP_LABELS: Record<ChipKey, string> = {
   palette: "Palette",
   section: "Section",
   wind: "Wind"
-};
-
-const sourceLabel = (source: SourceState): string => {
-  switch (source) {
-    case "live":
-      return "Live";
-    case "sim":
-      return "Sim";
-    case "missing":
-      return "Missing";
-    default: {
-      const unreachable: never = source;
-      return unreachable;
-    }
-  }
 };
 
 const weatherName = (code: number): string => {
@@ -124,40 +110,68 @@ export class Hud {
       "speed",
       speed === null ? "n/a" : Math.round(speed * 2.23694).toString(),
       speed === null ? "" : "mph",
+      sourceLabel(frame.source.geo),
       frame.source.geo
     );
-    this.setChip("energy", Math.round(mix.energy * 100).toString(), "%", frame.source.motion);
-    this.setChip("rain", Math.round(mix.rain * 100).toString(), "%", frame.source.weather);
+    this.setChip(
+      "energy",
+      Math.round(mix.energy * 100).toString(),
+      "%",
+      energySourceLabel(frame.source.geo, frame.source.motion),
+      frame.source.geo === frame.source.motion ? frame.source.geo : null
+    );
+    this.setChip(
+      "rain",
+      Math.round(mix.rain * 100).toString(),
+      "%",
+      sourceLabel(frame.source.weather),
+      frame.source.weather
+    );
     this.setChip(
       "light",
       frame.lux === null ? "n/a" : formatLux(frame.lux),
       frame.lux === null ? "" : "lux",
+      lightSourceLabel(frame.source.light, frame.lux),
       frame.source.light
     );
     this.setChip(
       "weather",
       frame.weather ? weatherName(frame.weather.code) : "n/a",
       frame.weather ? `${Math.round(frame.weather.tempC)}°C` : "",
+      sourceLabel(frame.source.weather),
       frame.source.weather
     );
-    this.setChip("bpm", Math.round(mix.bpm).toString(), "bpm", null);
-    this.setChip("palette", mix.palette, getPaletteShape(mix.palette, mix.overlay).keyLabel, null);
-    this.setChip("section", mix.section, mix.tunnel > 0.35 ? "Tunnel" : "", null);
+    this.setChip("bpm", Math.round(mix.bpm).toString(), "bpm", null, null);
+    this.setChip(
+      "palette",
+      mix.palette,
+      getPaletteShape(mix.palette, mix.overlay).keyLabel,
+      null,
+      null
+    );
+    this.setChip("section", mix.section, mix.tunnel > 0.35 ? "Tunnel" : "", null, null);
     this.setChip(
       "wind",
       frame.weather ? frame.weather.windMps.toFixed(1) : "n/a",
       frame.weather ? "m/s" : "",
+      sourceLabel(frame.source.weather),
       frame.source.weather
     );
   }
 
-  private setChip(key: ChipKey, value: string, unit: string, source: SourceState | null): void {
+  private setChip(
+    key: ChipKey,
+    value: string,
+    unit: string,
+    sourceText: string | null,
+    datasetSource: SourceState | null
+  ): void {
     const chip = this.chips[key];
     chip.value.textContent = value;
     chip.unit.textContent = unit;
-    chip.source.textContent = source ? sourceLabel(source) : "";
-    if (source) {
-      chip.root.dataset.source = source;
+    chip.source.textContent = sourceText ?? "";
+    if (datasetSource) {
+      chip.root.dataset.source = datasetSource;
     } else {
       delete chip.root.dataset.source;
     }

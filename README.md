@@ -75,7 +75,7 @@ Stopping or saving a drive creates a recap with duration, average and peak speed
 
 ## Run locally
 
-Requirements: Node.js 20 or newer and npm.
+Requirements: Node.js 22.12 or newer and npm (Vitest 5 requires it).
 
 ```bash
 npm install
@@ -89,18 +89,33 @@ Verify a change with:
 ```bash
 npm test
 npm run build
+npm run test:e2e
 ```
+
+`npm run test:e2e` builds the site, serves preview, and runs a Playwright smoke (landing → demo Start → Stop → recap). First time on a machine, install the browser with `npx playwright install chromium`.
 
 ## Sensor notes
 
 - Browser audio starts only after a user tap.
-- Geolocation requires HTTPS outside localhost. Speed comes from `coords.speed` when available, or distance over time as a fallback.
+- Geolocation is requested only after you tap **Start score** in Live mode, not when the studio first opens. It requires HTTPS outside localhost. Speed comes from `coords.speed` when available, or distance over time as a fallback.
 - iOS Safari requires a user gesture before requesting `DeviceMotionEvent` permission.
-- Ambient Light Sensor support is limited, mostly to some Chromium environments. When it is missing, RoadOST estimates light from time and cloud cover while labeling the light source as missing.
+- Ambient Light Sensor support is limited, mostly to some Chromium environments. When it is missing, RoadOST estimates light from time and cloud cover and labels the light chip as Est.
 - Open-Meteo provides temperature, weather code, precipitation, cloud cover, day state, wind, and optional visibility without an API key. Weather failures are soft.
 - If live geolocation remains unavailable, the studio switches to Simulator mode and says so.
 - Sensor availability differs by phone, browser, permissions, and mounting position. The HUD labels every signal as live, simulated, or missing.
 - While a live drive is running above 4 m/s, interactive chrome is hidden and the giant Stop control remains.
+
+## Mobile audio and screen behavior
+
+While the score is running, RoadOST requests a Screen Wake Lock (when the browser supports it) so the phone is less likely to sleep mid-drive. The lock is released on Stop and re-acquired if the page becomes visible again while the score is still desired.
+
+To keep Web Audio healthier on iPhone Safari, Start also:
+
+1. Publishes a Media Session (title and play/pause handlers).
+2. Plays a near-silent looping HTML audio element alongside the Tone.js graph.
+3. Resumes a suspended `AudioContext` when the page becomes visible again.
+
+Honest limits: a website cannot claim a native background-audio entitlement. iOS Safari can still suspend or mute Web Audio when the screen locks, Control Center covers the page, or the tab stays backgrounded for a long time. Bluetooth routing helps while the page stays in the foreground. Do not expect CarPlay-grade lock-screen endurance from the browser alone. Keep the studio tab open and stop the score when you are done.
 
 ## Architecture
 

@@ -15,6 +15,10 @@ const DEFAULT_SETTINGS: EngineSettings = {
   reducedMotion: false
 };
 
+/** Shorter ramps when reduced motion is enabled so mix changes settle quickly. */
+export const mixRampSeconds = (seconds: number, reducedMotion: boolean): number =>
+  reducedMotion ? 0.01 : seconds;
+
 export class RoadOstEngine {
   private readonly masterGain = new Tone.Gain(DEFAULT_SETTINGS.masterVolume);
   private readonly limiter = new Tone.Limiter(-0.8);
@@ -75,16 +79,23 @@ export class RoadOstEngine {
       this.activeShapeId = shapeId;
     }
     this.layers.setMix({ ...mix, palette });
-    Tone.Transport.bpm.rampTo(mix.bpm, 0.3);
+    Tone.Transport.bpm.rampTo(mix.bpm, mixRampSeconds(0.3, this.settings.reducedMotion));
   }
 
   updateSettings(nextSettings: Partial<EngineSettings>): void {
     this.settings = { ...this.settings, ...nextSettings };
-    this.masterGain.gain.rampTo(this.settings.masterVolume, 0.12);
+    this.masterGain.gain.rampTo(
+      this.settings.masterVolume,
+      mixRampSeconds(0.12, this.settings.reducedMotion)
+    );
   }
 
   getCaptureStream(): MediaStream {
     return this.captureDestination.stream;
+  }
+
+  getRawAudioContext(): AudioContext {
+    return Tone.getContext().rawContext as AudioContext;
   }
 
   dispose(): void {

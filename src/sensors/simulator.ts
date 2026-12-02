@@ -266,7 +266,9 @@ export class SimulatorController {
     this.state = {
       ...this.state,
       ...preset,
-      presetId: id
+      presetId: id,
+      // Stop the 90 s timeline so scrubbed preset values are not overwritten.
+      timelinePlaying: false
     };
     if (id === "tunnel-blast") {
       this.triggerTunnelBlast();

@@ -7,6 +7,8 @@
 
 Honesty rule for this document: every command result below was run in this environment. Hardware iPhone / mobile Safari was **not** available; those findings are code-path review only.
 
+**Remediation status (follow-up):** Status columns below mark each finding as **fixed**, **partly fixed**, or **not fixable** after the audit-fixes PR. iPhone hardware verification was still not performed.
+
 ---
 
 ## Executive summary
@@ -43,10 +45,12 @@ Repeated in the working tree after `rm -rf node_modules dist`: same install/test
 
 ### Gaps
 
-- No Playwright / e2e / visual regression suite in CI.
-- No automated audio output assertion (BPM/density differences are unit/mapper level only).
-- `package.json` has no `engines` field even though README requires Node 20+.
-- Clean clone was not a network clone from GitHub; it was an archive of the local `HEAD`. Dependency install still hit the public npm registry successfully.
+| Gap | Status |
+| --- | --- |
+| No Playwright / e2e / visual regression suite in CI | **fixed** — Playwright smoke in CI (`landing → demo Start → Stop → recap`) |
+| No automated audio output assertion (BPM/density differences are unit/mapper level only) | **not fixable** in this pass without adding audio-analysis tooling; mapper/arrange unit tests remain the fidelity gate |
+| `package.json` has no `engines` field even though README requires Node 20+ | **fixed** — `"engines": { "node": ">=22.12.0" }` (Vitest 5 requires Node 22.12+; README/CI updated to match) |
+| Clean clone was not a network clone from GitHub; it was an archive of the local `HEAD` | **not fixable** (audit methodology note only) |
 
 ### Live smoke (Playwright against production Pages)
 
@@ -85,16 +89,16 @@ Stack discipline is good: no React/Vue, no music-generation API, no analytics SD
 
 ### Issues
 
-| Finding | Severity | Evidence |
-| --- | --- | --- |
-| `EngineSettings.reducedMotion` is stored but never read by the audio engine | Low | `src/audio/engine.ts` 6–15, 81–84; only UI/visualizer honor it |
-| `src/app.ts` is a large wiring hub (landing markup + studio lifecycle) | Low / maintainability | 575 lines |
-| Demo timeline keeps playing after preset click, so preset values are overwritten | Medium (UX) | `onPreset` in `src/app.ts` 432–437 does not stop timeline; observed in live smoke (Sunny neighborhood status shown while timeline still moved speed) |
-| Leaving studio mid-drive calls `recorder.discard()` with no download | Medium | `src/app.ts` 550–553 |
-| Energy HUD chip is labeled with motion source, though energy is 70% speed + 30% accel | Low (honesty) | `src/ui/hud.ts` 129; `src/mapping/mapper.ts` 48 |
-| Live lux estimate fills `frame.lux` while `source.light` stays `"missing"` | Low (documented) | `src/sensors/bus.ts` 94–111; README sensor notes |
-| Geolocation `watchPosition` starts as soon as the studio mounts, not on Start | Medium (privacy UX) | `FeatureBus.start` → `geo.start()` in `src/sensors/bus.ts` 29–36; called from `src/app.ts` 454 |
-| No `engines` in `package.json` | Low | README claims Node 20+ |
+| Finding | Severity | Evidence | Status |
+| --- | --- | --- | --- |
+| `EngineSettings.reducedMotion` is stored but never read by the audio engine | Low | `src/audio/engine.ts` 6–15, 81–84; only UI/visualizer honor it | **fixed** — engine shortens mix ramps when reduced motion is on |
+| `src/app.ts` is a large wiring hub (landing markup + studio lifecycle) | Low / maintainability | 575 lines | **partly fixed** — landing + settings extracted; `app.ts` ~470 lines; `styles.css` still large (kept as one file per SPEC) |
+| Demo timeline keeps playing after preset click, so preset values are overwritten | Medium (UX) | `onPreset` in `src/app.ts` 432–437 does not stop timeline; observed in live smoke (Sunny neighborhood status shown while timeline still moved speed) | **fixed** — `applyPreset` stops the timeline |
+| Leaving studio mid-drive calls `recorder.discard()` with no download | Medium | `src/app.ts` 550–553 | **fixed** — teardown auto-`stopAndSave` with discard fallback |
+| Energy HUD chip is labeled with motion source, though energy is 70% speed + 30% accel | Low (honesty) | `src/ui/hud.ts` 129; `src/mapping/mapper.ts` 48 | **fixed** — Energy shows Mixed / composite labeling |
+| Live lux estimate fills `frame.lux` while `source.light` stays `"missing"` | Low (documented) | `src/sensors/bus.ts` 94–111; README sensor notes | **fixed** — light chip shows Est. when ALS is missing but lux is estimated |
+| Geolocation `watchPosition` starts as soon as the studio mounts, not on Start | Medium (privacy UX) | `FeatureBus.start` → `geo.start()` in `src/sensors/bus.ts` 29–36; called from `src/app.ts` 454 | **fixed** — geo starts on Live Start only |
+| No `engines` in `package.json` | Low | README claimed Node 20+ | **fixed** — engines/README/CI now Node 22.12+ for Vitest 5 |
 
 No `TODO` / `FIXME` markers found under `src/`.
 
@@ -124,17 +128,19 @@ No `TODO` / `FIXME` markers found under `src/`.
 2. Static GitHub Pages hosting assets only otherwise.
 3. No analytics, cookies, accounts, or backend (matches SPEC product rules).
 
-### npm audit (install-time)
-
-`npm audit` reported **6 vulnerabilities (3 moderate, 1 high, 2 critical)** in the Vitest 2 tree (`tinypool`, nested Vite/esbuild, `@vitest/mocker`). These are **devDependency / tooling** issues, not shipped browser runtime of the Pages build. Fixing cleanly wants Vitest 5 (`npm audit fix --force`), which is a breaking upgrade and was intentionally left alone in the prior audit PR (#3).
-
-Direct runtime dependency is only `tone@15.x` (MIT).
-
 ### Permissions prompts
 
-- Audio: unlocked on Start via `Tone.start()` + `AudioContext.resume()` (`src/audio/engine.ts` 36–42).
-- Motion: requested on Start in live mode only.
-- Geolocation: browser prompt can appear when studio opens because `watchPosition` starts immediately — earlier than the “tap Start” story.
+| Prompt | Original note | Status |
+| --- | --- | --- |
+| Audio | Unlocked on Start via `Tone.start()` + `AudioContext.resume()` | unchanged / correct |
+| Motion | Requested on Start in live mode only | unchanged / correct |
+| Geolocation | Browser prompt could appear when studio opens | **fixed** — deferred until Live Start |
+
+### npm audit (install-time)
+
+`npm audit` originally reported **6 vulnerabilities (3 moderate, 1 high, 2 critical)** in the Vitest 2 tree (`tinypool`, nested Vite/esbuild, `@vitest/mocker`). Status: **fixed** — Vitest upgraded to 5.x; `npm audit` reports 0 vulnerabilities. These were **devDependency / tooling** issues, not shipped browser runtime of the Pages build.
+
+Direct runtime dependency is only `tone@15.x` (MIT).
 
 ---
 
@@ -158,18 +164,18 @@ Trademark note: taste copy still says “Halo-like score energy” in SPEC; no H
 
 **Not device-tested.** Code-path review only.
 
-| Concern | Code status | Risk |
-| --- | --- | --- |
-| Motion permission on user gesture | Requested inside Start handler (`src/app.ts` 365–369; `src/sensors/motion.ts` 38–52) | Correct pattern |
-| Audio unlock | `Tone.start()` + resume suspended context (`src/audio/engine.ts` 36–42) | Correct pattern; prior audit added resume |
-| MediaRecorder on iOS | Mime fallbacks include `audio/mp4` / `audio/aac` (`src/export/recorder.ts` 3–9) | Reasonable; still browser-dependent |
-| Wake Lock | **Absent** (repo-wide search for `wakeLock` / `WakeLock` empty) | Screen sleep can suspend JS timers / audio on a real drive |
-| Background / lock-screen audio | No Media Session API, no silent `<audio>` keep-alive | iOS Safari commonly suspends Web Audio when backgrounded |
-| Ambient light | Not available on Safari; estimate used | Expected; HUD can show Missing |
-| PWA / install | `public/manifest.webmanifest` with `display: "browser"` | Not a standalone install-focused PWA |
-| Driving lock UI | Hides interactive chrome above 4 m/s live (`src/app.ts` 475–476; `src/ui/controls.ts` 275–282) | Matches SPEC safety intent |
+| Concern | Code status | Risk | Remediation status |
+| --- | --- | --- | --- |
+| Motion permission on user gesture | Requested inside Start handler | Correct pattern | unchanged / correct |
+| Audio unlock | `Tone.start()` + resume suspended context | Correct pattern | unchanged / correct |
+| MediaRecorder on iOS | Mime fallbacks include `audio/mp4` / `audio/aac` | Reasonable; still browser-dependent | unchanged |
+| Wake Lock | Was absent | Screen sleep can suspend JS timers / audio | **fixed** — Screen Wake Lock while running; release on Stop; re-acquire on visibilitychange |
+| Background / lock-screen audio | Was no Media Session / silent keep-alive | iOS Safari commonly suspends Web Audio when backgrounded | **partly fixed** — Media Session + near-silent looping HTML audio + AudioContext resume; honest limits in README. Full lock-screen endurance is **not fixable** in a website alone |
+| Ambient light | Not available on Safari; estimate used | Expected | **fixed** (labeling) — Est. when estimated |
+| PWA / install | `display: "browser"` | Not standalone-focused | unchanged (out of prioritized fix list) |
+| Driving lock UI | Hides chrome above 4 m/s live | Matches SPEC | unchanged / correct |
 
-Confidence: medium for permission/audio start paths; low for real-car Bluetooth + locked-phone endurance because no iPhone run was performed.
+Confidence: medium for permission/audio start paths; low for real-car Bluetooth + locked-phone endurance because no iPhone run was performed. Manual checklist: `docs/IPHONE_VALIDATION.md`.
 
 ---
 
@@ -194,15 +200,15 @@ Core SPEC mapping rules are implemented and unit-tested in `src/mapping/mapper.t
 
 ### Edge cases
 
-| Case | Behavior | Citation |
-| --- | --- | --- |
-| No GPS / denied geo | After ~40 missing frames (~2 s), auto-switch live → sim with status text | `src/app.ts` 457–465 |
-| Motion denied | Continues; status warns | `src/app.ts` 366–369 |
-| Weather / offline | Catch sets weather source missing; mix still runs | `src/sensors/weather.ts` 128–130 |
-| Null sensors | Finite MixState | mapper test |
-| Export unsupported | `DriveRecorder.start` returns false; Stop still builds recap | `src/export/recorder.ts` 88–111; `src/app.ts` 324–340 |
-| Preset during demo timeline | Timeline keeps overriding scrubbed preset | observed live; `src/app.ts` 385–389 + 432–437 |
-| Long recordings | Chunks retained in memory until stop/save | `src/export/recorder.ts` 78–79, 115–118 |
+| Case | Behavior | Citation | Status |
+| --- | --- | --- | --- |
+| No GPS / denied geo | After ~40 missing frames (~2 s), auto-switch live → sim with status text | `src/app.ts` | **partly fixed** — only counts missing geo after Live Start enables geo while running |
+| Motion denied | Continues; status warns | `src/app.ts` | unchanged / correct |
+| Weather / offline | Catch sets weather source missing; mix still runs | `src/sensors/weather.ts` | unchanged / correct |
+| Null sensors | Finite MixState | mapper test | unchanged / correct |
+| Export unsupported | `DriveRecorder.start` returns false; Stop still builds recap | recorder + app | unchanged / correct |
+| Preset during demo timeline | Timeline kept overriding scrubbed preset | simulator `applyPreset` | **fixed** |
+| Long recordings | Chunks retained in memory until stop/save | recorder | unchanged (acceptable for v0.2) |
 
 Live smoke confirmed Night-rain demo vs Sunny neighborhood status change and a successful WebM download on Stop. Subjective “sounds clearly different” was not A/B measured with audio analysis tools here; HUD showed distinct speed/energy/rain/bpm while running.
 
@@ -246,6 +252,8 @@ Accuracy issues:
 Recommended card rewrite (for the portfolio site, not this repo):  
 “A browser stem mixer that turns phone motion, GPS, light, time, and weather into a live rock / cinematic drive soundtrack. Not a song generator.”
 
+**Remediation status:** **not fixable** in this repo (portfolio website is separate; another agent handles the card text).
+
 ---
 
 ## 8. CI and deploy status
@@ -258,7 +266,7 @@ Recommended card rewrite (for the portfolio site, not this repo):
 
 Recent `gh run list` entries for CI and Deploy Pages on `main` are all `completed` / `success` for the last sampled pushes. No failing current main workflows observed.
 
-CI does not run browsers, lighthouse, or npm audit gates.
+CI originally did not run browsers, lighthouse, or npm audit gates. Remediation: **partly fixed** — Playwright e2e smoke added to CI; lighthouse / npm-audit CI gates still not added (not in prioritized fix list).
 
 ---
 
@@ -266,22 +274,22 @@ CI does not run browsers, lighthouse, or npm audit gates.
 
 Effort: **S** = small local change, **M** = half-day class change, **L** = multi-area / device validation.
 
-| Priority | Severity | Effort | Fix |
-| --- | --- | --- | --- |
-| P0 | High (mobile product) | M | Add Screen Wake Lock while score is running; release on Stop |
-| P0 | High (mobile product) | M–L | Keep Web Audio alive on iOS when screen locks / app backgrounds (Media Session and/or documented limitations) |
-| P1 | Medium (privacy UX) | S–M | Defer `geolocation.watchPosition` until Start (or an explicit “Enable live sensors” action), not studio mount |
-| P1 | Medium (tooling) | M | Upgrade Vitest to 5.x (or otherwise clear critical `tinypool` advisories) without breaking tests |
-| P1 | Medium (UX) | S | Stop or pause the 90 s timeline when a preset button is pressed |
-| P1 | Medium (data loss) | S | On studio teardown while running, offer save or auto-`stopAndSave` instead of silent `discard()` |
-| P2 | Medium (portfolio accuracy) | S | Rewrite anthonyditano.com RoadOST card (outside this repo) |
-| P2 | Low | S | Wire `reducedMotion` into the engine or stop storing it on `EngineSettings` |
-| P2 | Low | S | Fix Energy HUD source labeling (composite of geo + motion) |
-| P2 | Low | S | Add `engines.node` `>=20` to `package.json` |
-| P2 | Low | S | Optionally label estimated lux as “Est.” when light source is missing |
-| P3 | Low | M | Split `src/app.ts` / trim `src/styles.css` toward maintainability |
-| P3 | Low | M | Add a minimal Playwright smoke in CI (landing → demo → Start → Stop → recap) |
-| P3 | Info | L | Real iPhone-in-car validation checklist (Bluetooth route, permission prompts, locked screen, GPS gaps) |
+| Priority | Severity | Effort | Fix | Status |
+| --- | --- | --- | --- | --- |
+| P0 | High (mobile product) | M | Add Screen Wake Lock while score is running; release on Stop | **fixed** (also re-acquires on visibilitychange) |
+| P0 | High (mobile product) | M–L | Keep Web Audio alive on iOS when screen locks / app backgrounds (Media Session and/or documented limitations) | **partly fixed** — Media Session + silent HTML audio keep-alive + context resume; README documents honest limits. Native-grade lock-screen audio is **not fixable** in a website |
+| P1 | Medium (privacy UX) | S–M | Defer `geolocation.watchPosition` until Start (or an explicit “Enable live sensors” action), not studio mount | **fixed** |
+| P1 | Medium (tooling) | M | Upgrade Vitest to 5.x (or otherwise clear critical `tinypool` advisories) without breaking tests | **fixed** |
+| P1 | Medium (UX) | S | Stop or pause the 90 s timeline when a preset button is pressed | **fixed** |
+| P1 | Medium (data loss) | S | On studio teardown while running, offer save or auto-`stopAndSave` instead of silent `discard()` | **fixed** |
+| P2 | Medium (portfolio accuracy) | S | Rewrite anthonyditano.com RoadOST card (outside this repo) | **not fixable** here (separate portfolio repo / agent) |
+| P2 | Low | S | Wire `reducedMotion` into the engine or stop storing it on `EngineSettings` | **fixed** |
+| P2 | Low | S | Fix Energy HUD source labeling (composite of geo + motion) | **fixed** |
+| P2 | Low | S | Add `engines.node` `>=20` to `package.json` | **fixed** — set to `>=22.12.0` so engines match Vitest 5 + README/CI |
+| P2 | Low | S | Optionally label estimated lux as “Est.” when light source is missing | **fixed** |
+| P3 | Low | M | Split `src/app.ts` / trim `src/styles.css` toward maintainability | **partly fixed** — landing/settings extracted from `app.ts`; CSS kept as one SPEC file with clearer section banners |
+| P3 | Low | M | Add a minimal Playwright smoke in CI (landing → demo → Start → Stop → recap) | **fixed** |
+| P3 | Info | L | Real iPhone-in-car validation checklist (Bluetooth route, permission prompts, locked screen, GPS gaps) | **partly fixed** — checklist added at `docs/IPHONE_VALIDATION.md`; actual device run is **not fixable** in this cloud agent (no iPhone) |
 
 ---
 
@@ -290,14 +298,15 @@ Effort: **S** = small local change, **M** = half-day class change, **L** = multi
 1. Added this file: `docs/AUDIT.md`.
 2. Updated outdated MIT references in `SPEC.md` and `SPEC_V2.md` to **GPL-3.0-or-later** so they match `LICENSE`, `package.json`, README, and the landing footer. **No license change** — docs only.
 
-No application TypeScript/CSS behavior was modified.
+No application TypeScript/CSS behavior was modified in the original audit PR. A later remediation PR implements the prioritized fixes and updates Status columns above.
 
 ---
 
 ## Appendix: what was not run
 
-- Physical iPhone / mobile Safari / CarPlay / Bluetooth audio path
+- Physical iPhone / mobile Safari / CarPlay / Bluetooth audio path (**still not run** after remediation)
 - Measured audio latency (ms) or loudness/clipping meters beyond code inspection
-- Full `git clone https://github.com/aditano/RoadOST.git` over the network (used local archive of `HEAD`)
-- `npm audit fix --force` / Vitest 5 migration
-- Portfolio site edits on anthonyditano.com
+- Full `git clone https://github.com/aditano/RoadOST.git` over the network (used local archive of `HEAD` during the original audit)
+- Portfolio site edits on anthonyditano.com (**skipped** by design; separate agent)
+
+Originally deferred: `npm audit fix --force` / Vitest 5 migration — now **done** in remediation.

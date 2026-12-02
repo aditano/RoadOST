@@ -28,4 +28,17 @@ describe("simulator presets", () => {
     expect(highway.section).not.toBe("intro");
     expect(sunny.section).not.toBe("intro");
   });
+
+  test("applyPreset stops a playing timeline so preset values stick", () => {
+    const simulator = new SimulatorController();
+    simulator.setTimelinePlaying(true);
+    expect(simulator.getState().timelinePlaying).toBe(true);
+
+    simulator.applyPreset("sunny-neighborhood");
+
+    const state = simulator.getState();
+    expect(state.timelinePlaying).toBe(false);
+    expect(state.presetId).toBe("sunny-neighborhood");
+    expect(state.speedMps).toBeCloseTo(11.2, 5);
+  });
 });

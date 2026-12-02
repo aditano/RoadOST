@@ -85,7 +85,9 @@ h3 {
 .studio-wordmark span {
   color: var(--blue);
 }
-/* Landing */
+/* ==========================================================================
+   Landing
+   ========================================================================== */
 .landing-shell {
   overflow: hidden;
   background:
@@ -611,7 +613,9 @@ h3 {
 .landing-footer a:not(.brand) {
   color: #9fb0ca;
 }
-/* Studio */
+/* ==========================================================================
+   Studio shell, controls, HUD, visualizer, recap
+   ========================================================================== */
 .studio-view {
   background:
     radial-gradient(circle at 50% 0, rgba(54, 95, 156, 0.2), transparent 40rem),
@@ -1264,7 +1268,9 @@ input[type="range"] {
 .driving-lock .transport-copy small {
   display: none;
 }
-/* Onboarding */
+/* ==========================================================================
+   Onboarding dialog
+   ========================================================================== */
 .onboarding {
   position: fixed;
   z-index: 50;
