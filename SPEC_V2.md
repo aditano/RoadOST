@@ -38,7 +38,7 @@ Must include:
 - Three feature cards (live mix, simulator, save/share)
 - Big **Open the drive studio** button
 - Secondary **Play a 90s demo** that jumps into studio with `night-rain-highway` + timeline playing
-- Footer: MIT, GitHub link `https://github.com/aditano/RoadOST`, sensor honesty
+- Footer: GPL-3.0-or-later, GitHub link `https://github.com/aditano/RoadOST`, sensor honesty
 
 Mobile-first. Dark cinematic. Glanceable.
 

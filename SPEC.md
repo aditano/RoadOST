@@ -12,7 +12,7 @@ This is **not** a live Suno/MusicGen song generator. Full song models are too sl
 4. Taste: classic/hard rock + 80s cinema + Halo-like score energy. Immediately catchy. No rap. No soft pop. No spa/lofi/ambient wellness.
 5. Honest about sensors. If a sensor is missing, degrade and show it. Never fake GPS speed as if it were live.
 6. Safety: while `driving` is true, hide settings, ignore accidental taps except **Stop**. Giant Stop target.
-7. MIT license. No copyrighted stems, no artist names in the audio engine, no trademarked Halo assets.
+7. GNU GPL v3.0 or later. No copyrighted stems, no artist names in the audio engine, no trademarked Halo assets.
 
 ## Stack (do not substitute)
 
@@ -207,7 +207,7 @@ Must include:
 - Sensor permission notes (iOS motion, HTTPS required for geo)
 - Architecture diagram in mermaid
 - Taste / mapping table
-- License MIT
+- License GPL-3.0-or-later
 
 ## Acceptance
 
