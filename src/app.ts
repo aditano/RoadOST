@@ -5,6 +5,7 @@ import { RecapTracker, persistRecap } from "./recap/recap";
 import { FeatureBus, type BusMode } from "./sensors/bus";
 import { SimulatorController, type SimulatorPresetId } from "./sensors/simulator";
 import type { FeatureFrame, MixState } from "./sensors/types";
+import { ScreenWakeLock } from "./sensors/wakeLock";
 import {
   parseRoadOstUrl,
   serializeRoadOstUrl,
@@ -275,6 +276,7 @@ export const mountApp = (root: HTMLElement): void => {
     const engine = new RoadOstEngine();
     const recorder = new DriveRecorder(engine.getCaptureStream());
     const tracker = new RecapTracker();
+    const wakeLock = new ScreenWakeLock();
     const hud = new Hud(hudRoot);
     const visualizer = new Visualizer(vizRoot);
     const settings = readSettings();
@@ -322,6 +324,7 @@ export const mountApp = (root: HTMLElement): void => {
       controls.setRunning(false);
       controls.setDriving(false);
       void (async () => {
+        await wakeLock.release();
         let saved = false;
         try {
           saved = await recorder.stopAndSave();
@@ -381,6 +384,7 @@ export const mountApp = (root: HTMLElement): void => {
             running = true;
             tracker.start(latestFrame, latestMix);
             controls.setRunning(true);
+            void wakeLock.acquire();
             controls.setStatusText("Score running. The road is writing.");
             if (demoPending) {
               demoPending = false;
@@ -551,6 +555,7 @@ export const mountApp = (root: HTMLElement): void => {
       if (running) {
         recorder.discard();
       }
+      wakeLock.dispose();
       dismissOnboarding?.();
       window.cancelAnimationFrame(animationFrame);
       window.removeEventListener("keydown", keyboardHandler);
