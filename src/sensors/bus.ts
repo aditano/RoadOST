@@ -11,24 +11,40 @@ type FrameSubscriber = (frame: FeatureFrame) => void;
 
 const TICK_MS = 50;
 
+export type FeatureBusSources = {
+  geo?: GeolocationSource;
+  motion?: MotionSource;
+  light?: LightSource;
+  weather?: WeatherSource;
+};
+
 export class FeatureBus {
-  private readonly geo = new GeolocationSource();
-  private readonly motion = new MotionSource();
-  private readonly light = new LightSource();
-  private readonly weather = new WeatherSource();
+  private readonly geo: GeolocationSource;
+  private readonly motion: MotionSource;
+  private readonly light: LightSource;
+  private readonly weather: WeatherSource;
   private readonly subscribers = new Set<FrameSubscriber>();
   private mode: BusMode = "sim";
   private latestFrame: FeatureFrame;
   private timer: number | null = null;
+  private geolocationEnabled = false;
 
-  constructor(private readonly simulator: SimulatorController) {
+  constructor(
+    private readonly simulator: SimulatorController,
+    sources: FeatureBusSources = {}
+  ) {
+    this.geo = sources.geo ?? new GeolocationSource();
+    this.motion = sources.motion ?? new MotionSource();
+    this.light = sources.light ?? new LightSource();
+    this.weather = sources.weather ?? new WeatherSource();
     const now = performance.now();
     this.latestFrame = simulator.getFeatureFrame(now);
   }
 
   start(initialMode: BusMode): void {
     this.mode = initialMode;
-    this.geo.start();
+    // Geolocation stays off until enableGeolocation() so the browser prompt
+    // appears on Start (or an explicit enable), not on studio mount.
     this.motion.start();
     this.light.start();
     this.stopTicker();
@@ -38,9 +54,29 @@ export class FeatureBus {
 
   stop(): void {
     this.stopTicker();
-    this.geo.stop();
+    this.disableGeolocation();
     this.motion.stop();
     this.light.stop();
+  }
+
+  enableGeolocation(): void {
+    if (this.geolocationEnabled) {
+      return;
+    }
+    this.geo.start();
+    this.geolocationEnabled = true;
+  }
+
+  disableGeolocation(): void {
+    if (!this.geolocationEnabled) {
+      return;
+    }
+    this.geo.stop();
+    this.geolocationEnabled = false;
+  }
+
+  isGeolocationEnabled(): boolean {
+    return this.geolocationEnabled;
   }
 
   setMode(mode: BusMode): void {

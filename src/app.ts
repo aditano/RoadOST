@@ -330,6 +330,7 @@ export const mountApp = (root: HTMLElement): void => {
       void (async () => {
         await wakeLock.release();
         keepAlive.stop();
+        bus.disableGeolocation();
         let saved = false;
         try {
           saved = await recorder.stopAndSave();
@@ -375,6 +376,7 @@ export const mountApp = (root: HTMLElement): void => {
               if (!permission) {
                 controls.setStatusText("Motion permission denied. Continuing without motion.");
               }
+              bus.enableGeolocation();
             }
             try {
               await engine.start();
@@ -466,12 +468,24 @@ export const mountApp = (root: HTMLElement): void => {
     bus.start(mode);
     const unsubscribe = bus.subscribe((frame) => {
       latestFrame = frame;
-      if (mode === "live" && frame.source.geo === "missing") {
+      if (
+        running &&
+        mode === "live" &&
+        bus.isGeolocationEnabled() &&
+        frame.source.geo === "missing"
+      ) {
         missingGeoFrames += 1;
       } else {
         missingGeoFrames = 0;
       }
-      if (!route.sim && !route.demo && mode === "live" && missingGeoFrames > 40) {
+      if (
+        running &&
+        !route.sim &&
+        !route.demo &&
+        mode === "live" &&
+        bus.isGeolocationEnabled() &&
+        missingGeoFrames > 40
+      ) {
         setMode("sim");
         controls.setStatusText("Geolocation unavailable. Switched to simulator.");
       }
