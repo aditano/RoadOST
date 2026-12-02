@@ -1,6 +1,7 @@
 import { RoadOstEngine } from "./audio/engine";
 import { AudioKeepAlive } from "./audio/keepalive";
 import { DriveRecorder } from "./export/recorder";
+import { saveDriveOnTeardown } from "./export/teardown";
 import { createMapper } from "./mapping/mapper";
 import { RecapTracker, persistRecap } from "./recap/recap";
 import { FeatureBus, type BusMode } from "./sensors/bus";
@@ -574,17 +575,32 @@ export const mountApp = (root: HTMLElement): void => {
     }
 
     return () => {
-      if (running) {
-        recorder.discard();
-      }
-      wakeLock.dispose();
-      keepAlive.dispose();
+      const wasRunning = running;
+      running = false;
       dismissOnboarding?.();
       window.cancelAnimationFrame(animationFrame);
       window.removeEventListener("keydown", keyboardHandler);
       unsubscribe();
-      engine.dispose();
       bus.stop();
+
+      if (wasRunning) {
+        void (async () => {
+          await wakeLock.release();
+          keepAlive.stop();
+          await saveDriveOnTeardown(recorder);
+          engine.stop();
+          const recap = tracker.finish(latestFrame, latestMix);
+          persistRecap(recap);
+          wakeLock.dispose();
+          keepAlive.dispose();
+          engine.dispose();
+        })();
+        return;
+      }
+
+      wakeLock.dispose();
+      keepAlive.dispose();
+      engine.dispose();
     };
   };
 
