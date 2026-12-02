@@ -102,6 +102,18 @@ npm run build
 - Sensor availability differs by phone, browser, permissions, and mounting position. The HUD labels every signal as live, simulated, or missing.
 - While a live drive is running above 4 m/s, interactive chrome is hidden and the giant Stop control remains.
 
+## Mobile audio and screen behavior
+
+While the score is running, RoadOST requests a Screen Wake Lock (when the browser supports it) so the phone is less likely to sleep mid-drive. The lock is released on Stop and re-acquired if the page becomes visible again while the score is still desired.
+
+To keep Web Audio healthier on iPhone Safari, Start also:
+
+1. Publishes a Media Session (title and play/pause handlers).
+2. Plays a near-silent looping HTML audio element alongside the Tone.js graph.
+3. Resumes a suspended `AudioContext` when the page becomes visible again.
+
+Honest limits: a website cannot claim a native background-audio entitlement. iOS Safari can still suspend or mute Web Audio when the screen locks, Control Center covers the page, or the tab stays backgrounded for a long time. Bluetooth routing helps while the page stays in the foreground. Do not expect CarPlay-grade lock-screen endurance from the browser alone. Keep the studio tab open and stop the score when you are done.
+
 ## Architecture
 
 ```mermaid

@@ -87,6 +87,10 @@ export class RoadOstEngine {
     return this.captureDestination.stream;
   }
 
+  getRawAudioContext(): AudioContext {
+    return Tone.getContext().rawContext as AudioContext;
+  }
+
   dispose(): void {
     this.stop();
     this.layers.dispose();

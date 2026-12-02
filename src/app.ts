@@ -1,4 +1,5 @@
 import { RoadOstEngine } from "./audio/engine";
+import { AudioKeepAlive } from "./audio/keepalive";
 import { DriveRecorder } from "./export/recorder";
 import { createMapper } from "./mapping/mapper";
 import { RecapTracker, persistRecap } from "./recap/recap";
@@ -277,6 +278,9 @@ export const mountApp = (root: HTMLElement): void => {
     const recorder = new DriveRecorder(engine.getCaptureStream());
     const tracker = new RecapTracker();
     const wakeLock = new ScreenWakeLock();
+    const keepAlive = new AudioKeepAlive({
+      getAudioContext: () => engine.getRawAudioContext()
+    });
     const hud = new Hud(hudRoot);
     const visualizer = new Visualizer(vizRoot);
     const settings = readSettings();
@@ -325,6 +329,7 @@ export const mountApp = (root: HTMLElement): void => {
       controls.setDriving(false);
       void (async () => {
         await wakeLock.release();
+        keepAlive.stop();
         let saved = false;
         try {
           saved = await recorder.stopAndSave();
@@ -385,6 +390,9 @@ export const mountApp = (root: HTMLElement): void => {
             tracker.start(latestFrame, latestMix);
             controls.setRunning(true);
             void wakeLock.acquire();
+            void keepAlive.start({
+              onPause: () => finishSession()
+            });
             controls.setStatusText("Score running. The road is writing.");
             if (demoPending) {
               demoPending = false;
@@ -556,6 +564,7 @@ export const mountApp = (root: HTMLElement): void => {
         recorder.discard();
       }
       wakeLock.dispose();
+      keepAlive.dispose();
       dismissOnboarding?.();
       window.cancelAnimationFrame(animationFrame);
       window.removeEventListener("keydown", keyboardHandler);
