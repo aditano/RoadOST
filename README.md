@@ -75,7 +75,7 @@ Stopping or saving a drive creates a recap with duration, average and peak speed
 
 ## Run locally
 
-Requirements: Node.js 20 or newer and npm.
+Requirements: Node.js 22.12 or newer and npm (Vitest 5 requires it).
 
 ```bash
 npm install

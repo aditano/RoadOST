@@ -49,7 +49,7 @@ Repeated in the working tree after `rm -rf node_modules dist`: same install/test
 | --- | --- |
 | No Playwright / e2e / visual regression suite in CI | **fixed** — Playwright smoke in CI (`landing → demo Start → Stop → recap`) |
 | No automated audio output assertion (BPM/density differences are unit/mapper level only) | **not fixable** in this pass without adding audio-analysis tooling; mapper/arrange unit tests remain the fidelity gate |
-| `package.json` has no `engines` field even though README requires Node 20+ | **fixed** — `"engines": { "node": ">=20" }` |
+| `package.json` has no `engines` field even though README requires Node 20+ | **fixed** — `"engines": { "node": ">=22.12.0" }` (Vitest 5 requires Node 22.12+; README/CI updated to match) |
 | Clean clone was not a network clone from GitHub; it was an archive of the local `HEAD` | **not fixable** (audit methodology note only) |
 
 ### Live smoke (Playwright against production Pages)
@@ -98,7 +98,7 @@ Stack discipline is good: no React/Vue, no music-generation API, no analytics SD
 | Energy HUD chip is labeled with motion source, though energy is 70% speed + 30% accel | Low (honesty) | `src/ui/hud.ts` 129; `src/mapping/mapper.ts` 48 | **fixed** — Energy shows Mixed / composite labeling |
 | Live lux estimate fills `frame.lux` while `source.light` stays `"missing"` | Low (documented) | `src/sensors/bus.ts` 94–111; README sensor notes | **fixed** — light chip shows Est. when ALS is missing but lux is estimated |
 | Geolocation `watchPosition` starts as soon as the studio mounts, not on Start | Medium (privacy UX) | `FeatureBus.start` → `geo.start()` in `src/sensors/bus.ts` 29–36; called from `src/app.ts` 454 | **fixed** — geo starts on Live Start only |
-| No `engines` in `package.json` | Low | README claims Node 20+ | **fixed** |
+| No `engines` in `package.json` | Low | README claimed Node 20+ | **fixed** — engines/README/CI now Node 22.12+ for Vitest 5 |
 
 No `TODO` / `FIXME` markers found under `src/`.
 
@@ -285,7 +285,7 @@ Effort: **S** = small local change, **M** = half-day class change, **L** = multi
 | P2 | Medium (portfolio accuracy) | S | Rewrite anthonyditano.com RoadOST card (outside this repo) | **not fixable** here (separate portfolio repo / agent) |
 | P2 | Low | S | Wire `reducedMotion` into the engine or stop storing it on `EngineSettings` | **fixed** |
 | P2 | Low | S | Fix Energy HUD source labeling (composite of geo + motion) | **fixed** |
-| P2 | Low | S | Add `engines.node` `>=20` to `package.json` | **fixed** |
+| P2 | Low | S | Add `engines.node` `>=20` to `package.json` | **fixed** — set to `>=22.12.0` so engines match Vitest 5 + README/CI |
 | P2 | Low | S | Optionally label estimated lux as “Est.” when light source is missing | **fixed** |
 | P3 | Low | M | Split `src/app.ts` / trim `src/styles.css` toward maintainability | **partly fixed** — landing/settings extracted from `app.ts`; CSS kept as one SPEC file with clearer section banners |
 | P3 | Low | M | Add a minimal Playwright smoke in CI (landing → demo → Start → Stop → recap) | **fixed** |
