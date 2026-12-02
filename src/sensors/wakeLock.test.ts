@@ -1,15 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ScreenWakeLock } from "./wakeLock";
+import { ScreenWakeLock, type WakeLockSentinelLike } from "./wakeLock";
 
-type FakeSentinel = {
-  released: boolean;
+const createSentinel = (): WakeLockSentinelLike & {
   release: ReturnType<typeof vi.fn>;
   addEventListener: ReturnType<typeof vi.fn>;
-};
-
-const createSentinel = (): FakeSentinel => {
+} => {
   const listeners = new Map<string, Set<() => void>>();
-  const sentinel: FakeSentinel = {
+  const sentinel = {
     released: false,
     release: vi.fn(async () => {
       sentinel.released = true;
@@ -21,7 +18,10 @@ const createSentinel = (): FakeSentinel => {
       listeners.set(type, set);
     })
   };
-  return sentinel;
+  return sentinel as WakeLockSentinelLike & {
+    release: ReturnType<typeof vi.fn>;
+    addEventListener: ReturnType<typeof vi.fn>;
+  };
 };
 
 describe("ScreenWakeLock", () => {
@@ -31,7 +31,7 @@ describe("ScreenWakeLock", () => {
 
   it("requests a screen wake lock when acquire is called", async () => {
     const sentinel = createSentinel();
-    const request = vi.fn(async () => sentinel);
+    const request = vi.fn(async (_type: "screen") => sentinel);
     const lock = new ScreenWakeLock({
       wakeLock: { request },
       document: { visibilityState: "visible", addEventListener: vi.fn(), removeEventListener: vi.fn() }
@@ -46,7 +46,7 @@ describe("ScreenWakeLock", () => {
 
   it("releases the wake lock on release()", async () => {
     const sentinel = createSentinel();
-    const request = vi.fn(async () => sentinel);
+    const request = vi.fn(async (_type: "screen") => sentinel);
     const lock = new ScreenWakeLock({
       wakeLock: { request },
       document: { visibilityState: "visible", addEventListener: vi.fn(), removeEventListener: vi.fn() }
@@ -63,7 +63,7 @@ describe("ScreenWakeLock", () => {
     const first = createSentinel();
     const second = createSentinel();
     const request = vi
-      .fn()
+      .fn(async (_type: "screen") => first)
       .mockResolvedValueOnce(first)
       .mockResolvedValueOnce(second);
     const visibilityHandlers: Array<() => void> = [];
@@ -94,7 +94,7 @@ describe("ScreenWakeLock", () => {
 
   it("does not re-acquire after intentional release", async () => {
     const sentinel = createSentinel();
-    const request = vi.fn(async () => sentinel);
+    const request = vi.fn(async (_type: "screen") => sentinel);
     const visibilityHandlers: Array<() => void> = [];
     const documentLike = {
       visibilityState: "visible" as DocumentVisibilityState,
