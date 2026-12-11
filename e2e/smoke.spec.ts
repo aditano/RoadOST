@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("RoadOST smoke", () => {
-  test("landing → demo Start → Stop → recap", async ({ page }) => {
+  test("landing → demo Start → preset stops demo → Stop → recap", async ({ page }) => {
     await page.addInitScript(() => {
       try {
         localStorage.setItem("roadost.onboarding.v1", "done");
@@ -24,6 +24,12 @@ test.describe("RoadOST smoke", () => {
       timeout: 15_000
     });
     await expect(page.getByRole("button", { name: /Stop score/i })).toBeVisible();
+    await expect(page.locator("#timeline-play")).toHaveAttribute("data-playing", "true");
+
+    await page.locator('.preset-btn[data-preset="sunny-neighborhood"]').click();
+    await expect(page.locator("#status-line")).toContainText(/Sunny neighborhood loaded/i);
+    await expect(page.locator("#timeline-play")).toHaveAttribute("data-playing", "false");
+    await expect(page.locator("#timeline-play")).toHaveText(/Play timeline/i);
 
     const downloadPromise = page.waitForEvent("download", { timeout: 15_000 }).catch(() => null);
     await page.getByRole("button", { name: /Stop score/i }).click();

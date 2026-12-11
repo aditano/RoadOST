@@ -2,7 +2,7 @@ export type MediaSessionLike = {
   metadata: unknown;
   playbackState: MediaSessionPlaybackState | string;
   setActionHandler: (
-    action: MediaSessionAction | "play" | "pause",
+    action: MediaSessionAction | "play" | "pause" | "stop",
     handler: MediaSessionActionHandler | null
   ) => void;
 };
@@ -38,6 +38,7 @@ export type AudioKeepAliveOptions = {
 export type AudioKeepAliveHandlers = {
   onPlay?: () => void;
   onPause?: () => void;
+  onStop?: () => void;
 };
 
 // Minimal valid WAV (tiny silent buffer) as a data URI. Keeps an HTMLMediaElement
@@ -164,6 +165,9 @@ export class AudioKeepAlive {
       this.mediaSession.setActionHandler("pause", () => {
         this.handlers.onPause?.();
       });
+      this.mediaSession.setActionHandler("stop", () => {
+        this.handlers.onStop?.();
+      });
     } catch {
       // Media Session is optional and browser-dependent.
     }
@@ -177,6 +181,7 @@ export class AudioKeepAlive {
       this.mediaSession.playbackState = "none";
       this.mediaSession.setActionHandler("play", null);
       this.mediaSession.setActionHandler("pause", null);
+      this.mediaSession.setActionHandler("stop", null);
     } catch {
       // Clearing is best-effort.
     }
