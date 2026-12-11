@@ -92,7 +92,7 @@ npm run build
 npm run test:e2e
 ```
 
-`npm run test:e2e` builds the site, serves preview, and runs a Playwright smoke (landing → demo Start → Stop → recap). First time on a machine, install the browser with `npx playwright install chromium`.
+`npm run test:e2e` builds the site, serves preview, and runs a Playwright smoke (landing → demo Start → preset stops demo → Stop → recap). First time on a machine, install the browser with `npx playwright install chromium`.
 
 ## Sensor notes
 
@@ -111,7 +111,7 @@ While the score is running, RoadOST requests a Screen Wake Lock (when the browse
 
 To keep Web Audio healthier on iPhone Safari, Start also:
 
-1. Publishes a Media Session (title and play/pause handlers).
+1. Publishes a Media Session (title and play/pause/stop handlers).
 2. Plays a near-silent looping HTML audio element alongside the Tone.js graph.
 3. Resumes a suspended `AudioContext` when the page becomes visible again.
 
