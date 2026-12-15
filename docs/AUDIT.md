@@ -15,7 +15,7 @@ Honesty rule for this document: every command result below was run in this envir
 
 RoadOST is a real browser stem-mixer drive score, not a live song generator. From a clean tree, `npm install`, `npm test`, and `npm run build` all exit `0`. GitHub Actions CI and Pages deploy on `main` are green, and https://aditano.github.io/RoadOST/ serves the landing + studio.
 
-The product matches its own README and live site more closely than the sparse portfolio card on https://anthonyditano.com/projects. Main residual risks are mobile drive reliability (no Wake Lock, no background-audio keep-alive), early geolocation prompting, remaining **devDependency** npm advisories under Vitest 2, and a few honesty / UX edge cases (demo timeline overwriting presets, estimated lux while light source is labeled missing).
+The product matches its own README and live site more closely than the sparse portfolio card on https://anthonyditano.com/projects. In-repo P0–P2 items from section 9 are remediated (Wake Lock, Media Session keep-alive, deferred geolocation, Vitest 5 / clean `npm audit`, preset stops demo timeline, teardown save, HUD honesty labels, engines field). Residual risk is mainly real-device iPhone lock-screen endurance, which a website cannot fully guarantee, plus the out-of-repo portfolio card.
 
 ---
 
@@ -277,7 +277,7 @@ Effort: **S** = small local change, **M** = half-day class change, **L** = multi
 | Priority | Severity | Effort | Fix | Status |
 | --- | --- | --- | --- | --- |
 | P0 | High (mobile product) | M | Add Screen Wake Lock while score is running; release on Stop | **fixed** (also re-acquires on visibilitychange) |
-| P0 | High (mobile product) | M–L | Keep Web Audio alive on iOS when screen locks / app backgrounds (Media Session and/or documented limitations) | **partly fixed** — Media Session + silent HTML audio keep-alive + context resume; README documents honest limits. Native-grade lock-screen audio is **not fixable** in a website |
+| P0 | High (mobile product) | M–L | Keep Web Audio alive on iOS when screen locks / app backgrounds (Media Session and/or documented limitations) | **partly fixed** — Media Session play/pause/stop + silent HTML audio keep-alive + context resume; README documents honest limits. Native-grade lock-screen audio is **not fixable** in a website |
 | P1 | Medium (privacy UX) | S–M | Defer `geolocation.watchPosition` until Start (or an explicit “Enable live sensors” action), not studio mount | **fixed** |
 | P1 | Medium (tooling) | M | Upgrade Vitest to 5.x (or otherwise clear critical `tinypool` advisories) without breaking tests | **fixed** |
 | P1 | Medium (UX) | S | Stop or pause the 90 s timeline when a preset button is pressed | **fixed** |
@@ -288,7 +288,7 @@ Effort: **S** = small local change, **M** = half-day class change, **L** = multi
 | P2 | Low | S | Add `engines.node` `>=20` to `package.json` | **fixed** — set to `>=22.12.0` so engines match Vitest 5 + README/CI |
 | P2 | Low | S | Optionally label estimated lux as “Est.” when light source is missing | **fixed** |
 | P3 | Low | M | Split `src/app.ts` / trim `src/styles.css` toward maintainability | **partly fixed** — landing/settings extracted from `app.ts`; CSS kept as one SPEC file with clearer section banners |
-| P3 | Low | M | Add a minimal Playwright smoke in CI (landing → demo → Start → Stop → recap) | **fixed** |
+| P3 | Low | M | Add a minimal Playwright smoke in CI (landing → demo → Start → Stop → recap) | **fixed** — smoke also asserts preset click stops the 90 s demo timeline |
 | P3 | Info | L | Real iPhone-in-car validation checklist (Bluetooth route, permission prompts, locked screen, GPS gaps) | **partly fixed** — checklist added at `docs/IPHONE_VALIDATION.md`; actual device run is **not fixable** in this cloud agent (no iPhone) |
 
 ---

@@ -245,7 +245,8 @@ export const mountApp = (root: HTMLElement): void => {
             controls.setRunning(true);
             void wakeLock.acquire();
             void keepAlive.start({
-              onPause: () => finishSession()
+              onPause: () => finishSession(),
+              onStop: () => finishSession()
             });
             controls.setStatusText("Score running. The road is writing.");
             if (demoPending) {
